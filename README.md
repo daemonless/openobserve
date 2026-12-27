@@ -18,12 +18,8 @@ Open source observability platform for logs, metrics, traces, RUM (web, android,
 | **Source** | [https://github.com/openobserve/openobserve](https://github.com/openobserve/openobserve) |
 | **Website** | [https://openobserve.ai/](https://openobserve.ai/) |
 
-## Version Tags
-| Tag | Description | Best For |
-| :--- | :--- | :--- |
-| `latest` | **FreeBSD Port**. Built from latest FreeBSD packages. | Most users — recommended. |
-
 ## Prerequisites
+
 Before deploying, ensure your host environment is ready. See the [Quick Start Guide](https://daemonless.io/guides/quick-start) for host setup instructions.
 
 ## Deployment
@@ -116,6 +112,14 @@ Save the files above, then run `appjail-director up`.
 >
 > To avoid exposing ports, just remove the `expose` option in your `appjail-director.yml` or from your command-line arguments.
 
+### Fjord
+
+Install and manage **OpenObserve** on FreeBSD with [fjord](https://fjord.daemonless.io):
+
+```bash
+fjord install openobserve
+```
+
 ### Bastille
 
 > [!WARNING]
@@ -166,9 +170,14 @@ Open `http://<server>:5080` from another machine (the server's own browser can't
 | `5080` | TCP | Web UI |
 | `5081` | TCP | Grpc |
 
+## Version Tags
+| Tag | Description | Best For |
+| :--- | :--- | :--- |
+| `latest` | **FreeBSD Port**. Built from latest FreeBSD packages. | Most users — recommended. |
+
 **Architectures:** amd64
 **User:** `bsd` (UID/GID via PUID/PGID, defaults to 1000:1000)
-**Base:** FreeBSD 15.1
+**Base:** FreeBSD 15
 
 ---
 
