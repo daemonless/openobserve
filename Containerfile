@@ -4,7 +4,7 @@
 # Source: Containerfile.j2
 # --------------------------------------------------------------------------
 
-ARG BASE_VERSION=15.1
+ARG BASE_VERSION=15
 ARG UPSTREAM_URL="https://api.github.com/repos/openobserve/openobserve/releases/latest"
 ARG UPSTREAM_JQ=".tag_name"
 ARG TARBALL_JQ=".tarball_url"
@@ -43,8 +43,12 @@ ENV CARGO_TERM_COLOR=never \
     RUSTUP_HOME=/usr/local/rustup \
     CARGO_HOME=/usr/local/cargo \
     PATH=/usr/local/cargo/bin:/usr/local/bin:/usr/bin:/usr/sbin:/bin:/sbin \
+    CARGO_PROFILE_RELEASE_OPT_LEVEL=1 \
     CARGO_PROFILE_RELEASE_DEBUG=0 \
-    CARGO_INCREMENTAL=0
+    CARGO_PROFILE_RELEASE_LTO=false \
+    CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16 \
+    CARGO_INCREMENTAL=0 \
+    CARGO_BUILD_JOBS=2
 
 COPY --from=web /tmp/openobserve.tar.gz /tmp/openobserve.tar.gz
 
@@ -60,8 +64,11 @@ RUN pkg update && pkg install -y FreeBSD-set-devel rustup-init git cmake gmake p
     rm -rf /var/cache/pkg/* /var/db/pkg/repos/*
 
 # nightly is pinned by openobserve's rust-toolchain.toml
-RUN rustup-init -y --no-modify-path --profile minimal --default-toolchain none && \
- rustup toolchain install nightly-2026-10-24 --profile minimal
+RUN set -eu; \
+    TOOLCHAIN=$(sed -n 's/^[[:space:]]*channel[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' /openobserve/rust-toolchain.toml); \
+    test -n "${TOOLCHAIN}"; \
+    rustup-init -y --no-modify-path --profile minimal --default-toolchain none && \
+    rustup toolchain install "${TOOLCHAIN}" --profile minimal
 
 WORKDIR /openobserve
 
@@ -86,6 +93,10 @@ if ! grep -q 'rquickjs.*bindgen' Cargo.toml; then
     mv Cargo.toml.new Cargo.toml
 fi
 grep -n 'rquickjs' Cargo.toml
+# Avoid LLVM OOM optimizing the ~50MB embedded web/dist byte array
+if ! grep -q '^\[profile\.release\.package\.web\]' Cargo.toml; then
+    printf '\n[profile.release.package.web]\nopt-level = 0\n' >> Cargo.toml
+fi
 CMD_EOF
 
 COPY --from=web /version /tmp/version
@@ -112,6 +123,9 @@ CMD_EOF
 
 FROM ghcr.io/daemonless/base-exec:${BASE_VERSION}
 
+ARG FREEBSD_ARCH=amd64
+ARG UPSTREAM_URL
+ARG UPSTREAM_JQ
 ARG PACKAGES="ca_root_nss liblz4 zstd"
 
 LABEL org.opencontainers.image.title="OpenObserve" \
@@ -131,10 +145,11 @@ LABEL org.opencontainers.image.title="OpenObserve" \
 
 
 # Install dependencies
-RUN pkg update && \
+RUN pkg-slim enable && \
+    pkg update && \
     pkg install -y ${PACKAGES} && \
     pkg clean -ay && \
-    rm -rf /var/cache/pkg/* /var/db/pkg/repos/*
+    rm -rf /var/cache/pkg/* /var/db/pkg/repos/* /var/db/pkg/repo-*.sqlite
 
 ENV ZO_DATA_DIR=/data
 

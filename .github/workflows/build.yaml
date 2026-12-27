@@ -13,10 +13,17 @@ on:
         required: false
         type: string
 
+permissions:
+  contents: write
+  packages: write
+  id-token: write
+  actions: read
+
 jobs:
   build:
     uses: daemonless/workflows/.github/workflows/daemonless-build.yaml@v1
     with:
       image_name: openobserve
+      registry: ghcr.io/${{ github.repository_owner }}
       variant: ${{ inputs.variant }}
     secrets: inherit

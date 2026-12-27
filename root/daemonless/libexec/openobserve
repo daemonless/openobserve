@@ -3,7 +3,26 @@
 
 echo "[INFO] Starting OpenObserve..."
 
-HOME=/config
+DATA_DIR="${ZO_DATA_DIR:-/data}"
+export HOME="${DATA_DIR}"
+
+# OpenObserve panics on first boot if root credentials are unset.
+# Default email and persist a strong generated password so zero-env boots work.
+if [ -z "${ZO_ROOT_USER_EMAIL:-}" ]; then
+    export ZO_ROOT_USER_EMAIL="root@example.com"
+fi
+
+if [ -z "${ZO_ROOT_USER_PASSWORD:-}" ]; then
+    PW_FILE="${DATA_DIR}/.admin_password"
+    if [ -s "${PW_FILE}" ]; then
+        ZO_ROOT_USER_PASSWORD=$(cat "${PW_FILE}")
+    else
+        ZO_ROOT_USER_PASSWORD="Oo1!$(head -c 16 /dev/urandom | od -An -tx1 | tr -d ' \n')"
+        (umask 077 && printf '%s\n' "${ZO_ROOT_USER_PASSWORD}" > "${PW_FILE}")
+        echo "[INFO] ZO_ROOT_USER_PASSWORD not set; generated password for '${ZO_ROOT_USER_EMAIL}' in ${PW_FILE}" >&2
+    fi
+    export ZO_ROOT_USER_PASSWORD
+fi
 
 # Standard start command for openobserve
 exec /app/openobserve

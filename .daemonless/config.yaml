@@ -9,8 +9,7 @@ build:
       containerfile: Containerfile
 
 cit:
-  compose: true
   mode: screenshot
   ready: "Starting HTTP server at"
   health: /healthz
-  port: 5085
+  port: 5080

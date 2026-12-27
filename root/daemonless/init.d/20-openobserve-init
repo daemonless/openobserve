@@ -2,4 +2,5 @@
 # Initialize OpenObserve config
 
 # Ensure directories exist and have correct ownership
+mkdir -p /data
 chown -R bsd:bsd /data
