@@ -18,7 +18,9 @@ x-daemonless:
       PGID: "Group ID for the application process"
       TZ: "Timezone for the container"
       ZO_ROOT_USER_EMAIL: "Username of the admin user"
-      ZO_ROOT_USER_PASSWORD: "Password of the admin user"
+      ZO_ROOT_USER_PASSWORD:
+        desc: "Password of the admin user"
+        format: password
     volumes:
       /data: "Data directory"
     ports:
