@@ -11,6 +11,9 @@ x-daemonless:
   mlock: false
   upstream_binary: false
   community: "Discord:https://discord.gg/Kb9tkhecZT"
+  login:
+    user: "${ZO_ROOT_USER_EMAIL:-root@example.com}"
+    password: "${ZO_ROOT_USER_PASSWORD}"
 
   docs:
     env:
